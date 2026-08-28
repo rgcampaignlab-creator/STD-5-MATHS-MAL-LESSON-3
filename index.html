@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ഗണിതം - STD 5 Learning App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manjari:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body { font-family: 'Manjari', sans-serif; background-color: #f0fdf4; color: #0f172a; }
+        .app-container { max-width: 800px; margin: 0 auto; min-height: 100vh; background-color: #ffffff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); position: relative; overflow-x: hidden; }
+        .screen { display: none; padding: 20px; animation: fadeIn 0.3s ease-in-out; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .btn-main { padding: 12px 20px; border-radius: 12px; font-weight: bold; font-size: 1.02rem; transition: all 0.2s; display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; color: white; box-shadow: 0 4px 0 rgba(0,0,0,0.2); text-align: left; }
+        .btn-main:active { transform: translateY(4px); box-shadow: none; }
+        .btn-action { background-color: #10b981; color: white; padding: 10px 20px; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 0 #059669; transition: all 0.2s; cursor: pointer; }
+        .btn-action:active { transform: translateY(4px); box-shadow: none; }
+        .header { background-color: #047857; color: white; padding: 16px; display: flex; justify-content: space-between; align-items: center; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .header h1 { font-size: 1.2rem; font-weight: 700; margin: 0; }
+        .back-btn { background: rgba(255,255,255,0.2); border: none; color: white; font-size: 1.2rem; cursor: pointer; padding: 4px 12px; border-radius: 8px; }
+        .category-card { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 16px; margin-bottom: 20px; }
+        .category-title { font-size: 1.2rem; font-weight: 700; color: #0f172a; margin-bottom: 16px; border-bottom: 2px dashed #cbd5e1; padding-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .content-card { background-color: #ffffff; border: 2px solid #a7f3d0; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .shape-btn, .match-item, .quiz-opt { padding: 12px; background-color: #f1f5f9; border: 2px solid #cbd5e1; border-radius: 8px; cursor: pointer; text-align: center; font-weight: bold; transition: all 0.2s; }
+        .shape-btn:hover, .quiz-opt:hover { background-color: #e2e8f0; }
+        .match-item.selected { background-color: #bae6fd; border-color: #0284c7; }
+        .match-item.matched { background-color: #bbf7d0; border-color: #16a34a; color: #16a34a; cursor: default; }
+        .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .memory-card { aspect-ratio: 1; background-color: #3b82f6; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: transparent; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 0 #2563eb; }
+        .memory-card.revealed, .memory-card.matched { background-color: #ffffff; color: #1f2937; border: 2px solid #3b82f6; transform: rotateY(180deg); box-shadow: none; }
+        .memory-card.matched { background-color: #d1fae5; border-color: #059669; }
+        .memory-card .content { transform: rotateY(180deg); }
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #1e293b; color: white; padding: 12px 24px; border-radius: 8px; z-index: 1000; display: none; opacity: 0; transition: opacity 0.3s; font-weight: bold; max-width: 90%; text-align:center; }
+        .toast.show { display: block; opacity: 1; }
+        .canvas-container { border: 2px dashed #9ca3af; border-radius: 8px; height: 350px; position: relative; background-color: #f8fafc; overflow: hidden; }
+        .draggable-shape { position: absolute; cursor: move; touch-action: none; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.7); font-weight: bold; }
+        .t-tri-large { width: 0; height: 0; border-left: 50px solid transparent; border-right: 50px solid transparent; border-bottom: 100px solid; }
+        .t-tri-medium { width: 0; height: 0; border-left: 35px solid transparent; border-right: 35px solid transparent; border-bottom: 70px solid; }
+        .t-tri-small { width: 0; height: 0; border-left: 25px solid transparent; border-right: 25px solid transparent; border-bottom: 50px solid; }
+        .t-square { width: 50px; height: 50px; }
+        .t-para { width: 70px; height: 40px; transform: skew(-20deg); }
+        input.game-input { width: 100%; padding: 10px; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 1.1rem; text-align: center; font-weight: bold; margin-bottom: 10px; }
+        input.game-input:focus { outline: none; border-color: #10b981; }
+        .magic-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; padding: 16px; margin-bottom: 15px; }
+        .box-grid { display: inline-grid; grid-template-columns: 70px 90px 90px; gap: 4px; margin: 10px auto; }
+        .box-cell { border: 2px solid #94a3b8; border-radius: 6px; padding: 8px; font-weight: bold; display:flex; align-items:center; justify-content:center; min-height: 44px; background:#f8fafc; }
+        .box-cell.head { background:#e0f2fe; border-color:#0284c7; color:#0369a1; }
+        .box-cell input { width: 100%; text-align:center; font-weight:bold; border: none; background: transparent; font-size:1rem; }
+        .step-item { padding: 12px; background-color: #f1f5f9; border: 2px solid #cbd5e1; border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-weight: bold; }
+        .step-item.correct { background-color: #bbf7d0; border-color: #16a34a; }
+        .race-track { height: 40px; background: #e2e8f0; border-radius: 20px; position: relative; margin: 20px 0; overflow: hidden; border: 2px solid #cbd5e1; }
+        .car { font-size: 2rem; position: absolute; top: -5px; left: 0; transition: left 0.3s ease-out; }
+        .finish-line { position: absolute; right: 0; top: 0; height: 100%; width: 10px; background: repeating-linear-gradient(45deg, #000, #000 5px, #fff 5px, #fff 10px); }
+        .dot-grid { display: inline-grid; gap: 3px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+
+    <!-- Home Screen -->
+    <div id="homeScreen" class="screen active">
+        <div class="text-center mb-6 pt-2">
+            <h1 class="text-3xl font-bold text-emerald-800 mb-1">ഗണിതം - STD 5</h1>
+            <p class="text-emerald-600 font-bold mb-3">യൂണിറ്റ് 3: ഗുണനരീതികൾ</p>
+        </div>
+
+        <!-- 1. Multiplication Methods -->
+        <div class="category-card border-blue-200">
+            <h3 class="category-title text-blue-800">✖️ 1. ഗുണനരീതികൾ</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <button class="btn-main bg-blue-500" onclick="showScreen('learnScreen')"><span class="text-2xl">📖</span> പാഠഭാഗങ്ങൾ (Notes)</button>
+                <button class="btn-main bg-cyan-500" onclick="initCompare(); showScreen('compareScreen')"><span class="text-2xl">⚖️</span> വലുത് ഏത്?</button>
+                <button class="btn-main bg-sky-500" onclick="initBoxMethod(); showScreen('boxScreen')"><span class="text-2xl">📦</span> ബോക്സ് രീതി ഗുണനം</button>
+                <button class="btn-main bg-indigo-500" onclick="initMental(); showScreen('mentalScreen')"><span class="text-2xl">🧠</span> മാനസിക ഗുണനം</button>
+                <button class="btn-main bg-violet-500" onclick="initNextNum(); showScreen('nextNumScreen')"><span class="text-2xl">🔢</span> അടുത്ത സംഖ്യ ഗെയിം</button>
+                <button class="btn-main bg-purple-500" onclick="initRace(); showScreen('raceScreen')"><span class="text-2xl">🏎️</span> ഗുണന റേസ്</button>
+            </div>
+        </div>
+
+        <!-- 2. Square Numbers -->
+        <div class="category-card border-pink-200">
+            <h3 class="category-title text-pink-800">⬛ 2. സമചതുര സംഖ്യകൾ</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <button class="btn-main bg-pink-500" onclick="initSquareId(); showScreen('squareIdScreen')"><span class="text-2xl">🔲</span> ചതുരം തിരിച്ചറിയാം</button>
+                <button class="btn-main bg-rose-500" onclick="initOddSum(); showScreen('oddSumScreen')"><span class="text-2xl">➕</span> ഒറ്റസംഖ്യ പാറ്റേൺ</button>
+                <button class="btn-main bg-fuchsia-500" onclick="initSquareMemory(); showScreen('sqMemoryScreen')"><span class="text-2xl">🃏</span> സമചതുര മെമ്മറി</button>
+                <button class="btn-main bg-red-400" onclick="initSquareMult(); showScreen('squareMultScreen')"><span class="text-2xl">✖️</span> സമചതുര ഗുണനം ക്വിസ്</button>
+                <button class="btn-main bg-orange-400" onclick="showScreen('matchScreen')"><span class="text-2xl">🔄</span> ക്രോസ് മാത്സ്</button>
+            </div>
+        </div>
+
+        <!-- 3. Bonus games -->
+        <div class="category-card border-orange-200">
+            <h3 class="category-title text-orange-800">🎮 3. ബോണസ് കളികൾ</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <button class="btn-main bg-amber-500" onclick="initTangram(); showScreen('tangramScreen')"><span class="text-2xl">🧩</span> ജ്യാമിതി ഡ്രാഗ് പസിൽ</button>
+            </div>
+        </div>
+
+        <!-- 4. Assessment -->
+        <div class="category-card border-emerald-200">
+            <h3 class="category-title text-emerald-800">📝 4. പരീക്ഷാ കോർണർ</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <button class="btn-main bg-teal-500" onclick="initQuiz(); showScreen('quizScreen')"><span class="text-2xl">❓</span> മെഗാ ക്വിസ്</button>
+                <button class="btn-main bg-green-500" onclick="showScreen('modelQPScreen')"><span class="text-2xl">📋</span> മോഡൽ ചോദ്യപേപ്പർ</button>
+                <button class="btn-main bg-emerald-600" onclick="showScreen('unitTestScreen')"><span class="text-2xl">📄</span> യൂണിറ്റ് ടെസ്റ്റ്</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Learn Screen -->
+    <div id="learnScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅ Home</button><h1>പാഠഭാഗങ്ങൾ</h1></div>
+
+        <div class="content-card">
+            <h3 class="text-xl font-bold text-blue-700 mb-2">➕ ഗുണനവ്യത്യാസം</h3>
+            <p class="text-sm mb-2">15 + 8 = 23, 18 + 5 = 23 - കൂട്ടുമ്പോൾ ക്രമം മാറ്റിയാലും ഉത്തരം മാറില്ല. പക്ഷേ ഗുണിക്കുമ്പോൾ:</p>
+            <p class="text-sm font-mono bg-blue-50 rounded p-2 mb-2">15 × 8 = (10+5) × 8 = (10×8)+(5×8) = 80+40 = 120<br>18 × 5 = (10+8) × 5 = (10×5)+(8×5) = 50+40 = 90</p>
+            <p class="text-sm mb-2">രണ്ട് ഗുണനഫലങ്ങളും വേറെയാണ്! 15×8 ആണ് 18×5 നേക്കാൾ വലുത് (120−90=30 കൂടുതൽ). ഗുണിക്കാതെ തന്നെ ഏതാണ് വലുതെന്ന് ആലോചിച്ച് കണ്ടെത്താൻ ശ്രമിക്കാം.</p>
+        </div>
+
+        <div class="content-card">
+            <h3 class="text-xl font-bold text-emerald-700 mb-2">🔲 ചതുരഗുണനം (Area Model)</h3>
+            <p class="text-sm mb-2">ഗുണനത്തെ ഒരു ചതുരത്തിലെ പൊട്ടുകളുടെ എണ്ണമായി കാണാം. 15×13 കണക്കാക്കാൻ, ഓരോ സംഖ്യയെയും പത്തും ബാക്കിയും ആയി തിരിക്കാം:</p>
+            <p class="text-sm font-mono bg-emerald-50 rounded p-2 mb-2">15 × 13 = (10+5) × (10+3)<br>= (10×10)+(5×10)+(10×3)+(5×3)<br>= 100+50+30+15 = 195</p>
+            <p class="text-sm mb-2">ഇത് <b>ബോക്സ് രീതി (Box Method)</b> ഉപയോഗിച്ച് എളുപ്പത്തിൽ ചെയ്യാം - ഓരോ സംഖ്യയെയും പത്തും ഒറ്റയും ആയി തിരിച്ച് ഒരു 2×2 ബോക്സിൽ എഴുതി ഗുണിച്ച് കൂട്ടുക:</p>
+            <p class="text-sm font-mono bg-emerald-50 rounded p-2 mb-2">18 × 12: &nbsp; 10×10=100, 10×2=20, 8×10=80, 8×2=16 &nbsp;→&nbsp; 100+20+80+16 = 216</p>
+            <p class="text-sm">വലിയ സംഖ്യകൾക്കും ഇതേ രീതി ഉപയോഗിക്കാം: 345 × 26 = (300+40+5) × (20+6) = 6000+800+100+1800+240+30 = 8970.</p>
+        </div>
+
+        <div class="content-card">
+            <h3 class="text-xl font-bold text-pink-700 mb-2">⬛ സമചതുരസംഖ്യകൾ (Square Numbers)</h3>
+            <p class="text-sm mb-2">ഒരു സംഖ്യയെ അതുകൊണ്ടു തന്നെ ഗുണിച്ചു കിട്ടുന്ന സംഖ്യയാണ് <b>സമചതുരസംഖ്യ</b>. ഉദാ: 6×6=36, 5×5=25, 4×4=16 ... 1×1=1 ഉം സമചതുരസംഖ്യ തന്നെ.</p>
+            <p class="text-sm mb-2">1, 4, 9, 16, 25, 36, 49, 64, 81, 100 ... ഇവയാണ് ആദ്യത്തെ സമചതുരസംഖ്യകൾ.</p>
+            <p class="text-sm">രസകരമായ ഒരു കാര്യം: തുടർച്ചയായ ഒറ്റസംഖ്യകൾ കൂട്ടിയാൽ സമചതുരസംഖ്യകൾ കിട്ടും:</p>
+            <p class="text-sm font-mono bg-pink-50 rounded p-2">1 = 1<br>1+3 = 4<br>1+3+5 = 9<br>1+3+5+7 = 16<br>1+3+5+7+9 = 25</p>
+        </div>
+
+        <div class="content-card">
+            <h3 class="text-xl font-bold text-purple-700 mb-2">✖️ സമചതുരഗുണനം</h3>
+            <p class="text-sm mb-2">രണ്ട് സമചതുരസംഖ്യകൾ ഗുണിച്ചാൽ കിട്ടുന്നതും എപ്പോഴും ഒരു സമചതുരസംഖ്യ ആയിരിക്കും!</p>
+            <p class="text-sm font-mono bg-purple-50 rounded p-2 mb-2">4 × 9 = 36 = 6 × 6<br>25 × 16 = 5×5×4×4 = (5×4)×(5×4) = 20×20 = 400</p>
+            <p class="text-sm">ഗുണിക്കുന്നത് ഏത് ക്രമത്തിലായാലും ഗുണനഫലം മാറില്ല എന്നതുകൊണ്ടാണ് ഇത് സാധ്യമാകുന്നത്.</p>
+        </div>
+    </div>
+
+    <!-- Compare Screen -->
+    <div id="compareScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅ Home</button><h1>വലുത് ഏത്?</h1></div>
+        <div class="content-card text-center">
+            <p class="font-bold text-gray-700 mb-6">ഗുണിച്ചു നോക്കാതെ തന്നെ, ഏതാണ് വലുത് എന്ന് ഊഹിച്ച് ക്ലിക്ക് ചെയ്യുക!</p>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <button class="quiz-opt py-6 text-xl" id="cmpA" onclick="checkCompare('A')"></button>
+                <button class="quiz-opt py-6 text-xl" id="cmpB" onclick="checkCompare('B')"></button>
+            </div>
+            <p id="cmpMsg" class="font-bold text-lg mb-3"></p>
+            <button class="bg-gray-200 text-gray-700 font-bold px-4 py-2 rounded-lg" onclick="initCompare()">അടുത്തത് ⏭️</button>
+        </div>
+    </div>
+
+    <!-- Box Method Screen -->
+    <div id="boxScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅ Home</button><h1>ബോക്സ് രീതി ഗുണനം</h1></div>
+        <div class="content-card text-center">
+            <p id="boxTask" class="font-bold text-blue-800 text-lg mb-4"></p>
+            <div id="boxGridHolder" class="flex justify-center"></div>
+            <p class="font-bold text-gray-700 mt-4 mb-2">ആകെ (Total):</p>
+            <input type="number" id="boxTotalInput" class="game-input w-40 mx-auto text-xl">
+            <div class="flex gap-2 justify-center mt-2">
+                <button class="btn-action flex-1" onclick="checkBoxMethod()">പരിശോധിക്കുക</button>
+                <button class="bg-gray-200 text-gray-700 font-bold px-4 rounded-lg" onclick="initBoxMethod()">Next ⏭️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mental Multiplication Chain -->
+    <div id="mentalScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅ Home</button><h1>മാനസിക ഗുണനം</h1></div>
+        <div class="content-card text-center">
+            <div id="mentalBase" class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 mb-4 font-bold text-indigo-900 text-lg"></div>
+            <p id="mentalQ" class="font-bold text-gray-700 mb-3 text-lg"></p>
+            <input type="number" id="mentalInput" class="game-input w-40 mx-auto text-xl">
+            <div class="flex gap-2 justify-center mt-2">
+                <button class="btn-action flex-1" onclick="checkMental()">പരിശോധിക്കുക</button>
+                <button class="bg-gray-200 text-gray-700 font-bold px-4 rounded-lg" onclick="initMental()">പുതിയ ചോദ്യം 🔄</button>
+            </div>
+            <p id="mentalProgress" class="font-bold text-indigo-700 mt-3"></p>
+        </div>
+    </div>
+
+    <!-- Next Number Game -->
+    <div id="nextNumScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅ Home</button><h1>അടുത്ത സംഖ്യ ഗെയിം</h1></div>
+        <div class="content-card text-center">
+            <div id="nnBase" class="bg-violet-50 border border-violet-200 rounded-xl p-4 mb-4 font-bold text-violet-900 text-lg"></div>
+            <p id="nnQ" class="font-bold text-gray-700 mb-3 text-lg"></p>
+            <input type="number" id="nnInput" class="game-input w-40 mx-auto text-xl">
+            <div class="flex gap-2 justify-center mt-2">
+                <button class="btn-action flex-1" onclick="checkNextNum()">പരിശോധിക്കുക</button>
+                <button class="bg-gray-200 text-gray-700 font-bold px-4 rounded-lg" onclick="initNextNum()">പുതിയ ചോദ്യം 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Multiplication Race -->
+    <div id="raceScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅ Home</button><h1>ഗുണന റേസ്</h1></div>
+        <div class="content-card text-center">
+            <p class="font-bold text-gray-700 mb-2"><span id="raceTable">7</span> ന്റെ ഗുണനപ്പട്ടിക ഉപയോഗിച്ച് ഡൈസ് ഉരുട്ടി 100 ൽ എത്തുക!</p>
+            <div class="text-2xl font-bold text-blue-600 mb-2">ദൂരം: <span id="raceDistance">0</span> / 100</div>
+            <div class="race-track"><div class="car" id="raceCar">🏎️</div><div class="finish-line"></div></div>
+            <div class="text-3xl my-6 bg-gray-50 py-4 rounded-xl font-bold" id="raceDice">🎲</div>
+            <button class="btn-action w-full py-3 text-lg" onclick="rollRaceDice()">ഡൈസ് ഉരുട്ടുക (Roll)</button>
+        </div>
+    </div>
+
+    <!-- Square Identify Quiz -->
+    <div id="squareIdScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅</button><h1>ചതുരം തിരിച്ചറിയാം</h1><div id="siProgress" class="font-bold bg-white text-emerald-700 px-3 py-1 rounded-lg">1/6</div></div>
+        <div class="content-card min-h-[260px] flex flex-col justify-center">
+            <div id="siQuestionArea">
+                <h3 id="siQuestionText" class="font-bold text-lg mb-6 text-gray-800 leading-relaxed"></h3>
+                <div id="siOptionsGrid" class="grid grid-cols-2 gap-3"></div>
+            </div>
+            <div id="siResultArea" style="display:none;" class="text-center py-4">
+                <div class="text-6xl mb-4">🔲</div>
+                <h2 class="text-2xl font-bold text-emerald-600 mb-3">പൂർത്തിയായി!</h2>
+                <p class="text-xl font-bold mb-6 text-gray-700">സ്കോർ: <span id="siFinalScore" class="text-3xl text-blue-600 mx-2">0</span> / 6</p>
+                <button class="btn-action w-full py-3 text-lg" onclick="initSquareId()">വീണ്ടും കളിക്കാം 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Odd Sum Pattern Stepper -->
+    <div id="oddSumScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅ Home</button><h1>ഒറ്റസംഖ്യ പാറ്റേൺ</h1></div>
+        <div class="content-card text-center">
+            <p id="oddSumDesc" class="font-bold text-purple-800 mb-3 min-h-[30px]"></p>
+            <div id="oddSumGrid" class="flex justify-center mb-4"></div>
+            <div class="flex gap-2 justify-center mb-4">
+                <button class="bg-gray-200 text-gray-700 font-bold px-4 py-2 rounded-lg" onclick="oddSumStep(-1)">⬅ മുൻപ്</button>
+                <span id="oddSumCounter" class="font-bold text-purple-700 px-2 py-2">1/6</span>
+                <button class="bg-gray-200 text-gray-700 font-bold px-4 py-2 rounded-lg" onclick="oddSumStep(1)">അടുത്തത് ➡</button>
+            </div>
+            <div class="bg-purple-50 border border-purple-200 rounded-xl p-3">
+                <p class="font-bold text-purple-900 mb-2">36 എന്ന സമചതുരസംഖ്യ കിട്ടാൻ എത്ര ഒറ്റസംഖ്യകൾ കൂട്ടണം?</p>
+                <input type="number" id="oddSumInput" class="game-input">
+                <button class="btn-action w-full" onclick="checkOddSum()">പരിശോധിക്കുക</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Square Memory -->
+    <div id="sqMemoryScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅</button><h1>സമചതുര മെമ്മറി</h1></div>
+        <div class="content-card text-center">
+            <p class="font-bold text-gray-700 mb-4">സംഖ്യയും അതിന്റെ വർഗ്ഗവും (square) പൊരുത്തപ്പെടുത്തുക!</p>
+            <div class="memory-grid" id="sqMemoryGrid"></div>
+            <div class="flex justify-between items-center mt-4">
+                <p id="sqMemoryMoves" class="font-bold text-emerald-600 text-lg">നീക്കങ്ങൾ: 0</p>
+                <button class="btn-action" onclick="initSquareMemory()">Restart 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Square Multiplication Quiz -->
+    <div id="squareMultScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅</button><h1>സമചതുര ഗുണനം ക്വിസ്</h1><div id="smProgress" class="font-bold bg-white text-emerald-700 px-3 py-1 rounded-lg">1/5</div></div>
+        <div class="content-card min-h-[260px] flex flex-col justify-center">
+            <div id="smQuestionArea">
+                <h3 id="smQuestionText" class="font-bold text-lg mb-6 text-gray-800 leading-relaxed"></h3>
+                <div id="smOptionsGrid" class="grid grid-cols-2 gap-3"></div>
+            </div>
+            <div id="smResultArea" style="display:none;" class="text-center py-4">
+                <div class="text-6xl mb-4">✖️</div>
+                <h2 class="text-2xl font-bold text-emerald-600 mb-3">പൂർത്തിയായി!</h2>
+                <p class="text-xl font-bold mb-6 text-gray-700">സ്കോർ: <span id="smFinalScore" class="text-3xl text-blue-600 mx-2">0</span> / 5</p>
+                <button class="btn-action w-full py-3 text-lg" onclick="initSquareMult()">വീണ്ടും കളിക്കാം 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cross Match -->
+    <div id="matchScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅</button><h1>ക്രോസ് മാത്സ്</h1></div>
+        <div class="content-card">
+            <p class="text-center mb-6 font-bold text-gray-700 text-lg">പദവും അർത്ഥവും പൊരുത്തപ്പെടുത്തുക</p>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-3" id="match-left">
+                    <div class="match-item" data-id="square" onclick="selectMatchItem('left', this)">സമചതുരസംഖ്യ</div>
+                    <div class="match-item" data-id="box" onclick="selectMatchItem('left', this)">ബോക്സ് രീതി</div>
+                    <div class="match-item" data-id="product" onclick="selectMatchItem('left', this)">ഗുണനഫലം</div>
+                    <div class="match-item" data-id="odd" onclick="selectMatchItem('left', this)">ഒറ്റസംഖ്യ</div>
+                    <div class="match-item" data-id="area" onclick="selectMatchItem('left', this)">ചതുരഗുണനം</div>
+                </div>
+                <div class="flex flex-col gap-3" id="match-right">
+                    <div class="match-item" data-id="odd" onclick="selectMatchItem('right', this)">1, 3, 5, 7 ... പോലുള്ള സംഖ്യകൾ</div>
+                    <div class="match-item" data-id="area" onclick="selectMatchItem('right', this)">ഗുണനത്തെ വിസ്തീർണ്ണരൂപത്തിൽ കാണിക്കുന്ന രീതി</div>
+                    <div class="match-item" data-id="square" onclick="selectMatchItem('right', this)">ഒരു സംഖ്യയെ അതുകൊണ്ടു തന്നെ ഗുണിച്ചു കിട്ടുന്ന സംഖ്യ</div>
+                    <div class="match-item" data-id="product" onclick="selectMatchItem('right', this)">ഗുണനത്തിന്റെ ഉത്തരം</div>
+                    <div class="match-item" data-id="box" onclick="selectMatchItem('right', this)">പത്തും ഒറ്റയും വേർതിരിച്ച് ഗുണിക്കുന്ന രീതി</div>
+                </div>
+            </div>
+            <button class="btn-action w-full mt-6 py-3" onclick="resetMatch()">Reset Game 🔄</button>
+        </div>
+    </div>
+
+    <!-- Tangram Screen (bonus) -->
+    <div id="tangramScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅ Home</button><h1>ജ്യാമിതി ഡ്രാഗ് പസിൽ</h1></div>
+        <div class="content-card">
+            <p class="text-center mb-4 font-semibold text-gray-700">7 കഷണങ്ങൾ വലിച്ച് (drag) ഒരു വീട് ഉണ്ടാക്കുക!</p>
+            <div class="canvas-container" id="tangramCanvas">
+                <div style="position:absolute; left:125px; top:120px; width:100px; height:100px; border:3px dashed #94a3b8; z-index:1;"></div>
+                <div style="position:absolute; left:125px; top:20px; border-left:50px solid transparent; border-right:50px solid transparent; border-bottom:100px dashed #94a3b8; z-index:1;"></div>
+                <div class="draggable-shape t-tri-large" style="border-bottom-color:#ef4444; left:10px; top:10px;" data-drag></div>
+                <div class="draggable-shape t-tri-large" style="border-bottom-color:#3b82f6; left:10px; top:120px;" data-drag></div>
+                <div class="draggable-shape t-tri-medium" style="border-bottom-color:#10b981; left:250px; top:10px;" data-drag></div>
+                <div class="draggable-shape t-tri-small" style="border-bottom-color:#f59e0b; left:250px; top:100px;" data-drag></div>
+                <div class="draggable-shape t-tri-small" style="border-bottom-color:#8b5cf6; left:250px; top:170px;" data-drag></div>
+                <div class="draggable-shape t-square bg-pink-500" style="left:10px; top:240px;" data-drag></div>
+                <div class="draggable-shape t-para bg-teal-500" style="left:100px; top:250px;" data-drag></div>
+            </div>
+            <button class="btn-action w-full mt-4" onclick="initTangram()">Reset Shapes</button>
+        </div>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quizScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅</button><h1>മെഗാ ക്വിസ്</h1><div id="quizProgress" class="font-bold bg-white text-emerald-700 px-3 py-1 rounded-lg">1/12</div></div>
+        <div class="content-card min-h-[300px] flex flex-col justify-center">
+            <div id="quizQuestionArea">
+                <h3 id="questionText" class="font-bold text-xl mb-8 text-gray-800 leading-relaxed">ചോദ്യം വരുന്നു...</h3>
+                <div id="optionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+            <div id="quizResultArea" style="display:none;" class="text-center py-4">
+                <div class="text-7xl mb-4">🏆</div>
+                <h2 class="text-3xl font-bold text-emerald-600 mb-3">ക്വിസ് പൂർത്തിയായി!</h2>
+                <p class="text-xl font-bold mb-8 text-gray-700">നിങ്ങളുടെ സ്കോർ: <span id="finalScore" class="text-4xl text-blue-600 mx-2">0</span> / 12</p>
+                <button class="btn-action w-full py-4 text-xl" onclick="initQuiz()">വീണ്ടും കളിക്കാം 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Question Paper -->
+    <div id="modelQPScreen" class="screen">
+        <div class="header"><button class="back-btn" onclick="showScreen('homeScreen')">⬅</button><h1>മോഡൽ ചോദ്യപേപ്പർ</h1></div>
+        <div class="content-card">
+            <div class="text-center mb-6 border-b-2 border-gray-300 pb-2">
+                <h2 class="text-2xl font-bold text-emerald-800">മോഡൽ ചോദ്യപേപ്പർ - ഗണിതം</h2>
+                <p class="font-bold text-gray-500">ക്ലാസ്സ് 5 | യൂണിറ്റ് 3: ഗുണനരീതികൾ | സമയം: 45 മിനിറ്റ്</p>
+            </div>
+            <div class="space-y-6 text-gray-800">
+                <div>
+                    <h3 class="font-bold text-lg mb-2 text-blue-800">1. ശരിയായ ഉത്തരം തിരഞ്ഞെടുക്കുക:</h3>
+                    <ul class="list-none space-y-4 ml-2">
+                        <li>എ) ഏതാണ് സമചതുരസംഖ്യ?<br><span class="text-sm font-semibold text-gray-600">( 42 , 49 , 54 )</span></li>
+                        <li>ബി) 15 × 8 ഉം 18 × 5 ഉം ഇവയിൽ വലുത് ഏത്?<br><span class="text-sm font-semibold text-gray-600">( 15×8 , 18×5 , തുല്യം )</span></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg mb-2 text-blue-800">2. പൂരിപ്പിക്കുക:</h3>
+                    <ul class="list-none space-y-3 ml-2">
+                        <li>എ) ഒരു സംഖ്യയെ അതുകൊണ്ടു തന്നെ ഗുണിച്ചു കിട്ടുന്ന സംഖ്യയെ _____ എന്ന് പറയുന്നു.</li>
+                        <li>ബി) 1 + 3 + 5 + 7 = _____</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg mb-2 text-blue-800">3. കണക്കുകൂട്ടുക:</h3>
+                    <ul class="list-none space-y-3 ml-2">
+                        <li>എ) ബോക്സ് രീതി ഉപയോഗിച്ച് 18 × 12 കണക്കാക്കുക.</li>
+                        <li>ബി) 4 × 9 എത്ര? ഇത് ഏത് സംഖ്യയുടെ വർഗ്ഗമാണ്?</li>
+                    </ul>
+                </div>
+            </div>
+            <button class="btn-action w-full mt-8 py-3 text-lg" onclick="document.getElementById('modelAnswers').classList.toggle('hidden')">ഉത്തരങ്ങൾ കാണുക 👁️</button>
+            <div id="modelAnswers" class="mt-6 p-5 bg-green-50 rounded-xl hidden border-2 border-green-200 text-green-900">
+                <h4 class="font-bold mb-3 text-xl border-b border-green-300 pb-2">ഉത്തരങ്ങൾ:</h4>
+                <p class="font-bold mb-1">1.</p><p class="ml-4 mb-2">എ) 49<br>ബി) 15×8 (120 > 90)</p>
+                <p class="font-bold mb-1">2.</p><p class="ml-4 mb-2">എ) സമചതുരസംഖ്യ<br>ബി) 16</p>
+                <p class="font-bold mb-1">3.</p><p class="ml-4 mb-2">എ) 100+20+80+16 = 216<br>ബി) 4×9=36 = 6×6</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unit Test -->
+    <div id="unitTestScreen" class="screen">
+        <div class="header no-print"><button class="back-btn" onclick="showScreen('homeScreen')">⬅</button><h1>യൂണിറ്റ് ടെസ്റ്റ്</h1></div>
+        <div class="flex gap-3 mb-6 no-print px-4">
+            <button class="flex-1 bg-blue-100 text-blue-700 py-3 rounded-xl font-bold border border-blue-300 shadow-sm hover:bg-blue-200 transition" onclick="window.print()">🖨️ പ്രിന്റ് (Print)</button>
+            <button class="flex-1 bg-red-100 text-red-700 py-3 rounded-xl font-bold border border-red-300 shadow-sm hover:bg-red-200 transition" onclick="downloadPDF()">⬇️ PDF ഡൗൺലോഡ്</button>
+        </div>
+        <div class="content-card text-sm mx-4 bg-white" id="printableQP" style="padding: 30px;">
+            <div class="text-center mb-6 border-b-2 border-black pb-3">
+                <h2 class="text-2xl font-bold uppercase tracking-wide">യൂണിറ്റ് മൂല്യനിർണ്ണയം</h2>
+                <h3 class="font-bold mt-2 text-lg">ഗണിതം - ക്ലാസ് 5 | ഗുണനരീതികൾ</h3>
+            </div>
+            <div class="space-y-6 text-base">
+                <div>
+                    <h3 class="font-bold mb-3">1. പട്ടിക പൂർത്തിയാക്കാം (4 സ്കോർ)</h3>
+                    <table class="w-full border-collapse border-2 border-gray-800 text-center">
+                        <tr class="bg-gray-100 font-bold"><th class="border-2 border-gray-800 p-2">സംഖ്യ</th><th class="border-2 border-gray-800 p-2">വർഗ്ഗം (square)</th></tr>
+                        <tr><td class="border-2 border-gray-800 p-2 font-semibold">7</td><td class="border-2 border-gray-800 p-2"></td></tr>
+                        <tr><td class="border-2 border-gray-800 p-2 font-semibold">9</td><td class="border-2 border-gray-800 p-2"></td></tr>
+                    </table>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-3">2. കണക്കുകൂട്ടുക (4 സ്കോർ)</h3>
+                    <p class="mb-2">എ) 24 × 17 = .................. (ബോക്സ് രീതി ഉപയോഗിക്കുക)</p>
+                    <p>ബി) 36 × 15 = 540 ആണ്. 36 × 16 = ..........................</p>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-3">3. ഉത്തരം കണ്ടെത്തുക (4 സ്കോർ)</h3>
+                    <p class="mb-2">എ) 1 + 3 + 5 + 7 + 9 = ? ഇത് ഏത് സംഖ്യയുടെ വർഗ്ഗം?</p>
+                    <p>ബി) 25 × 16 സമചതുരസംഖ്യ ആണോ? കാരണം എഴുതുക.</p>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-3">4. കണക്കുകൂട്ടുക (4 സ്കോർ)</h3>
+                    <p class="leading-relaxed">ഒരു ക്ലാസ്സിൽ 23 വരികളിലായി 45 കുട്ടികൾ വീതം ഇരിക്കുന്നു. ആകെ എത്ര കുട്ടികൾ ഉണ്ട്?</p>
+                    <div class="mt-8 border-b border-dashed border-gray-500 w-full"></div>
+                    <div class="mt-10 border-b border-dashed border-gray-500 w-full"></div>
+                </div>
+            </div>
+            <div class="mt-10 text-center font-bold text-gray-500">***</div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">Message</div>
+</div>
+
+<script>
+    function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo({top:0, behavior:'smooth'}); }
+    function showToast(msg, duration=2500, isSuccess=true) { const t = document.getElementById('toast'); t.innerText = msg; t.style.backgroundColor = isSuccess ? '#10b981' : '#ef4444'; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), duration); }
+
+    /* COMPARE GAME */
+    const comparePairs = [ [12,8,18,2], [17,6,16,7], [13,9,19,3], [25,6,26,5], [15,8,18,5], [16,9,19,6], [22,7,21,8], [14,9,19,4] ];
+    let cmpCur = null;
+    function initCompare() {
+        cmpCur = comparePairs[Math.floor(Math.random()*comparePairs.length)];
+        document.getElementById('cmpA').innerText = `A) ${cmpCur[0]} × ${cmpCur[1]}`;
+        document.getElementById('cmpB').innerText = `B) ${cmpCur[2]} × ${cmpCur[3]}`;
+        document.getElementById('cmpA').className = 'quiz-opt py-6 text-xl';
+        document.getElementById('cmpB').className = 'quiz-opt py-6 text-xl';
+        document.getElementById('cmpMsg').innerText = '';
+    }
+    function checkCompare(side) {
+        const va = cmpCur[0]*cmpCur[1], vb = cmpCur[2]*cmpCur[3];
+        const correct = va > vb ? 'A' : (vb > va ? 'B' : 'EQ');
+        document.getElementById('cmpA').innerHTML = `A) ${cmpCur[0]} × ${cmpCur[1]} = ${va}`;
+        document.getElementById('cmpB').innerHTML = `B) ${cmpCur[2]} × ${cmpCur[3]} = ${vb}`;
+        if (side === correct) { showToast('ശരി! ✅'); document.getElementById(side==='A'?'cmpA':'cmpB').classList.add('bg-green-100','border-green-500'); }
+        else { showToast('തെറ്റാണ്!', 2000, false); document.getElementById(side==='A'?'cmpA':'cmpB').classList.add('bg-red-100','border-red-500'); document.getElementById(correct==='A'?'cmpA':'cmpB').classList.add('bg-green-100','border-green-500'); }
+        document.getElementById('cmpMsg').innerText = `${cmpCur[0]}×${cmpCur[1]}=${va}, ${cmpCur[2]}×${cmpCur[3]}=${vb}`;
+    }
+    initCompare();
+
+    /* BOX METHOD GAME */
+    const boxPairs = [[18,12],[24,17],[35,29],[13,15],[17,16],[18,19],[14,18],[15,13],[19,14]];
+    let boxCur = null;
+    function initBoxMethod() {
+        boxCur = boxPairs[Math.floor(Math.random()*boxPairs.length)];
+        const [a,b] = boxCur;
+        const aT = Math.floor(a/10)*10, aO = a%10, bT = Math.floor(b/10)*10, bO = b%10;
+        document.getElementById('boxTask').innerText = `${a} × ${b} ബോക്സ് രീതിയിൽ കണക്കാക്കുക.`;
+        document.getElementById('boxGridHolder').innerHTML = `
+            <div class="box-grid">
+                <div class="box-cell head"></div><div class="box-cell head">${bT}</div><div class="box-cell head">${bO}</div>
+                <div class="box-cell head">${aT}</div><div class="box-cell"><input type="number" id="c1"></div><div class="box-cell"><input type="number" id="c2"></div>
+                <div class="box-cell head">${aO}</div><div class="box-cell"><input type="number" id="c3"></div><div class="box-cell"><input type="number" id="c4"></div>
+            </div>`;
+        document.getElementById('boxTotalInput').value = '';
+        window._boxAns = { c1: aT*bT, c2: aT*bO, c3: aO*bT, c4: aO*bO, total: a*b };
+    }
+    function checkBoxMethod() {
+        const ans = window._boxAns;
+        let allOk = true;
+        ['c1','c2','c3','c4'].forEach(id=>{ const el=document.getElementById(id); if (parseInt(el.value)===ans[id]) el.style.background='#bbf7d0'; else { el.style.background='#fecaca'; allOk=false; } });
+        const totalOk = parseInt(document.getElementById('boxTotalInput').value)===ans.total;
+        if (!totalOk) allOk = false;
+        if (allOk) showToast('ഗംഭീരം! എല്ലാം ശരിയാണ്! 🏆');
+        else showToast(`ചിലത് തെറ്റാണ്. ശരിയായ ഉത്തരം: ${ans.total}`, 2500, false);
+    }
+    initBoxMethod();
+
+    /* MENTAL MULTIPLICATION CHAIN */
+    const mentalBases = [ {a:36,b:15}, {a:25,b:12}, {a:18,b:20}, {a:24,b:16}, {a:15,b:18} ];
+    let mentalBaseCur, mentalQs, mentalIdx;
+    function initMental() {
+        const base = mentalBases[Math.floor(Math.random()*mentalBases.length)];
+        const p = base.a*base.b;
+        mentalBaseCur = {...base, p};
+        document.getElementById('mentalBase').innerText = `${base.a} × ${base.b} = ${p} ആണ്.`;
+        mentalQs = [
+            { text: `${base.a+1} × ${base.b} എത്ര?`, ans: p+base.b },
+            { text: `${base.a} × ${base.b+1} എത്ര?`, ans: p+base.a },
+            { text: `${base.a-1} × ${base.b} എത്ര?`, ans: p-base.b },
+            { text: `${base.a} × ${base.b-1} എത്ര?`, ans: p-base.a }
+        ];
+        mentalIdx = 0;
+        document.getElementById('mentalQ').innerText = mentalQs[0].text;
+        document.getElementById('mentalInput').value = '';
+        document.getElementById('mentalProgress').innerText = `1 / ${mentalQs.length}`;
+    }
+    function checkMental() {
+        if (parseInt(document.getElementById('mentalInput').value) === mentalQs[mentalIdx].ans) {
+            showToast('ശരി! ✅');
+            mentalIdx++;
+            if (mentalIdx < mentalQs.length) {
+                document.getElementById('mentalQ').innerText = mentalQs[mentalIdx].text;
+                document.getElementById('mentalInput').value = '';
+                document.getElementById('mentalProgress').innerText = `${mentalIdx+1} / ${mentalQs.length}`;
+            } else {
+                document.getElementById('mentalQ').innerText = 'എല്ലാം പൂർത്തിയായി! 🏆';
+                document.getElementById('mentalProgress').innerText = 'പൂർത്തിയായി';
+            }
+        } else showToast('തെറ്റാണ്, വീണ്ടും ശ്രമിക്കൂ.', 2000, false);
+    }
+    initMental();
+
+    /* NEXT NUMBER GAME */
+    let nnBaseNum, nnMult, nnProduct, nnStage;
+    function initNextNum() {
+        nnMult = Math.floor(Math.random()*9)+12;
+        nnBaseNum = Math.floor(Math.random()*50)+40;
+        nnProduct = nnBaseNum*nnMult;
+        nnStage = 0;
+        document.getElementById('nnBase').innerText = `ഒരു സംഖ്യയെ ${nnMult} കൊണ്ട് ഗുണിച്ചപ്പോൾ ${nnProduct} കിട്ടി.`;
+        document.getElementById('nnQ').innerText = `അടുത്ത സംഖ്യയെ (${nnBaseNum+1}) ${nnMult} കൊണ്ട് ഗുണിച്ചാൽ എത്ര കിട്ടും?`;
+        document.getElementById('nnInput').value = '';
+    }
+    function checkNextNum() {
+        const v = parseInt(document.getElementById('nnInput').value);
+        if (nnStage === 0) {
+            if (v === nnProduct+nnMult) { showToast('ശരി! ✅'); nnStage=1; document.getElementById('nnQ').innerText = `മുമ്പിലത്തെ സംഖ്യയെ (${nnBaseNum-1}) ${nnMult} കൊണ്ട് ഗുണിച്ചാൽ എത്ര കിട്ടും?`; document.getElementById('nnInput').value=''; }
+            else showToast('തെറ്റാണ്, വീണ്ടും ശ്രമിക്കൂ.', 2000, false);
+        } else {
+            if (v === nnProduct-nnMult) { showToast('ഗംഭീരം! രണ്ടും ശരി! 🏆'); document.getElementById('nnQ').innerText = 'എല്ലാം പൂർത്തിയായി!'; }
+            else showToast('തെറ്റാണ്, വീണ്ടും ശ്രമിക്കൂ.', 2000, false);
+        }
+    }
+    initNextNum();
+
+    /* MULTIPLICATION RACE */
+    let raceDist = 0, raceTable = 7;
+    function initRace() { raceDist = 0; raceTable = Math.floor(Math.random()*8)+2; document.getElementById('raceTable').innerText = raceTable; updateRaceUI(); document.getElementById('raceDice').innerText = '🎲'; }
+    function rollRaceDice() {
+        if (raceDist >= 100) return;
+        const roll = Math.floor(Math.random()*6)+1;
+        const gain = roll*raceTable;
+        document.getElementById('raceDice').innerText = `🎲${roll} × ${raceTable} = +${gain}`;
+        raceDist += gain;
+        if (raceDist > 100) raceDist = 100;
+        updateRaceUI();
+        if (raceDist === 100) setTimeout(()=>showToast('നിങ്ങൾ വിജയിച്ചു! 🏁🏆'), 500);
+    }
+    function updateRaceUI() { document.getElementById('raceDistance').innerText = raceDist; document.getElementById('raceCar').style.left = `${(raceDist/100)*90}%`; }
+    initRace();
+
+    /* SQUARE IDENTIFY QUIZ */
+    const siData = [
+        { q: "ഏതാണ് സമചതുരസംഖ്യ?", options: ["42","49","54","60"], ans: 1 },
+        { q: "ഏതാണ് സമചതുരസംഖ്യ അല്ലാത്തത്?", options: ["16","25","30","36"], ans: 2 },
+        { q: "7 × 7 = ?", options: ["47","49","56","14"], ans: 1 },
+        { q: "1 സമചതുരസംഖ്യ ആണോ?", options: ["അതെ, 1×1","അല്ല","ചിലപ്പോൾ","അറിയില്ല"], ans: 0 },
+        { q: "ഏതാണ് സമചതുരസംഖ്യ?", options: ["72","80","81","90"], ans: 2 },
+        { q: "10 × 10 = ?", options: ["20","100","1000","110"], ans: 1 }
+    ];
+    let siIdx=0, siScore=0;
+    function initSquareId() { siIdx=0; siScore=0; document.getElementById('siResultArea').style.display='none'; document.getElementById('siQuestionArea').style.display='block'; loadSiQ(); }
+    function loadSiQ() {
+        document.getElementById('siProgress').innerText = `${siIdx+1}/${siData.length}`;
+        const qd = siData[siIdx];
+        document.getElementById('siQuestionText').innerText = `${siIdx+1}. ${qd.q}`;
+        const og = document.getElementById('siOptionsGrid'); og.innerHTML='';
+        qd.options.forEach((opt,i)=>{ const btn=document.createElement('button'); btn.className='quiz-opt py-3 text-base border-2'; btn.innerText=opt; btn.onclick=()=>checkSi(i,btn); og.appendChild(btn); });
+    }
+    function checkSi(sIdx, btn) {
+        const cIdx = siData[siIdx].ans; const btns = document.querySelectorAll('#siOptionsGrid .quiz-opt'); btns.forEach(b=>b.disabled=true);
+        if (sIdx===cIdx) { btn.classList.add('bg-green-100','border-green-500'); siScore++; showToast('ശരി! 🎉',800); }
+        else { btn.classList.add('bg-red-100','border-red-500'); btns[cIdx].classList.add('bg-green-100','border-green-500'); showToast('തെറ്റ്!',800,false); }
+        setTimeout(()=>{ siIdx++; if(siIdx<siData.length) loadSiQ(); else { document.getElementById('siQuestionArea').style.display='none'; document.getElementById('siResultArea').style.display='block'; document.getElementById('siFinalScore').innerText=siScore; document.getElementById('siProgress').innerText='പൂർത്തിയായി'; } }, 1200);
+    }
+
+    /* ODD SUM STEPPER */
+    const oddSteps = [
+        { formula: '1 = 1 × 1', n: 1 },
+        { formula: '1 + 3 = 4 = 2 × 2', n: 2 },
+        { formula: '1 + 3 + 5 = 9 = 3 × 3', n: 3 },
+        { formula: '1 + 3 + 5 + 7 = 16 = 4 × 4', n: 4 },
+        { formula: '1 + 3 + 5 + 7 + 9 = 25 = 5 × 5', n: 5 },
+        { formula: '1 + 3 + 5 + 7 + 9 + 11 = 36 = 6 × 6', n: 6 }
+    ];
+    let oddIdx = 0;
+    function initOddSum() { oddIdx=0; renderOddSum(); document.getElementById('oddSumInput').value=''; }
+    function renderOddSum() {
+        const step = oddSteps[oddIdx];
+        document.getElementById('oddSumDesc').innerText = step.formula;
+        let dots = '';
+        for (let r=0; r<step.n; r++) { dots += '<div style="display:flex; gap:3px;">'; for(let c=0;c<step.n;c++) dots += '<div class="dot"></div>'; dots += '</div>'; }
+        document.getElementById('oddSumGrid').innerHTML = `<div style="display:flex; flex-direction:column; gap:3px;">${dots}</div>`;
+        document.getElementById('oddSumCounter').innerText = `${oddIdx+1}/${oddSteps.length}`;
+    }
+    function oddSumStep(d) { oddIdx += d; if (oddIdx<0) oddIdx=0; if (oddIdx>=oddSteps.length) oddIdx=oddSteps.length-1; renderOddSum(); }
+    function checkOddSum() { if (document.getElementById('oddSumInput').value == 6) showToast('ശരി! 6 ഒറ്റസംഖ്യകൾ കൂട്ടിയാൽ 36 കിട്ടും! 🎉'); else showToast('ഒന്നുകൂടി എണ്ണി നോക്കൂ.', 2000, false); }
+    initOddSum();
+
+    /* SQUARE MEMORY GAME */
+    const sqMemoryPairs = [
+        {id:1, val:'3', match:'9'}, {id:1, val:'9', match:'3'},
+        {id:2, val:'4', match:'16'}, {id:2, val:'16', match:'4'},
+        {id:3, val:'5', match:'25'}, {id:3, val:'25', match:'5'},
+        {id:4, val:'6', match:'36'}, {id:4, val:'36', match:'6'},
+        {id:5, val:'7', match:'49'}, {id:5, val:'49', match:'7'},
+        {id:6, val:'8', match:'64'}, {id:6, val:'64', match:'8'},
+        {id:7, val:'9', match:'81'}, {id:7, val:'81', match:'9'},
+        {id:8, val:'10', match:'100'}, {id:8, val:'100', match:'10'}
+    ];
+    let sqFlipped=[], sqMatchedCount=0, sqMoves=0;
+    function initSquareMemory() {
+        const grid = document.getElementById('sqMemoryGrid'); grid.innerHTML='';
+        sqFlipped=[]; sqMatchedCount=0; sqMoves=0;
+        document.getElementById('sqMemoryMoves').innerText = 'നീക്കങ്ങൾ: 0';
+        let shuffled = [...sqMemoryPairs].sort(()=>0.5-Math.random());
+        shuffled.forEach((item,idx)=>{ const card=document.createElement('div'); card.className='memory-card text-xl font-bold'; card.dataset.id=item.id+'_'+idx; card.dataset.group=item.id; card.innerHTML=`<div class="content">${item.val}</div>`; card.onclick=()=>flipSqCard(card); grid.appendChild(card); });
+    }
+    function flipSqCard(card) {
+        if (sqFlipped.length<2 && !card.classList.contains('revealed') && !card.classList.contains('matched')) {
+            card.classList.add('revealed'); sqFlipped.push(card);
+            if (sqFlipped.length===2) { sqMoves++; document.getElementById('sqMemoryMoves').innerText = `നീക്കങ്ങൾ: ${sqMoves}`; setTimeout(checkSqMemoryMatch, 600); }
+        }
+    }
+    function checkSqMemoryMatch() {
+        const [c1,c2] = sqFlipped;
+        if (c1.dataset.group===c2.dataset.group) { c1.classList.replace('revealed','matched'); c2.classList.replace('revealed','matched'); sqMatchedCount+=2; if (sqMatchedCount===sqMemoryPairs.length) showToast('ഗംഭീരം! കളി പൂർത്തിയാക്കി! 🏆'); }
+        else { c1.classList.remove('revealed'); c2.classList.remove('revealed'); }
+        sqFlipped = [];
+    }
+
+    /* SQUARE MULTIPLICATION QUIZ */
+    const smData = [
+        { q: "4 × 9 = 36. ഇത് ഏത് സംഖ്യയുടെ വർഗ്ഗമാണ്?", options: ["5","6","7","8"], ans: 1 },
+        { q: "25 × 16 = 400. ഇത് ഏത് സംഖ്യയുടെ വർഗ്ഗമാണ്?", options: ["18","19","20","21"], ans: 2 },
+        { q: "9 × 16 = 144. ഇത് ഏത് സംഖ്യയുടെ വർഗ്ഗമാണ്?", options: ["11","12","13","14"], ans: 1 },
+        { q: "36 × 49 = 1764. ഇത് ഏത് സംഖ്യയുടെ വർഗ്ഗമാണ്?", options: ["40","41","42","43"], ans: 2 },
+        { q: "49 × 64 = 3136. ഇത് ഏത് സംഖ്യയുടെ വർഗ്ഗമാണ്?", options: ["54","55","56","57"], ans: 2 }
+    ];
+    let smIdx=0, smScore=0;
+    function initSquareMult() { smIdx=0; smScore=0; document.getElementById('smResultArea').style.display='none'; document.getElementById('smQuestionArea').style.display='block'; loadSmQ(); }
+    function loadSmQ() {
+        document.getElementById('smProgress').innerText = `${smIdx+1}/${smData.length}`;
+        const qd = smData[smIdx];
+        document.getElementById('smQuestionText').innerText = `${smIdx+1}. ${qd.q}`;
+        const og = document.getElementById('smOptionsGrid'); og.innerHTML='';
+        qd.options.forEach((opt,i)=>{ const btn=document.createElement('button'); btn.className='quiz-opt py-3 text-base border-2'; btn.innerText=opt; btn.onclick=()=>checkSm(i,btn); og.appendChild(btn); });
+    }
+    function checkSm(sIdx, btn) {
+        const cIdx = smData[smIdx].ans; const btns = document.querySelectorAll('#smOptionsGrid .quiz-opt'); btns.forEach(b=>b.disabled=true);
+        if (sIdx===cIdx) { btn.classList.add('bg-green-100','border-green-500'); smScore++; showToast('ശരി! 🎉',800); }
+        else { btn.classList.add('bg-red-100','border-red-500'); btns[cIdx].classList.add('bg-green-100','border-green-500'); showToast('തെറ്റ്!',800,false); }
+        setTimeout(()=>{ smIdx++; if(smIdx<smData.length) loadSmQ(); else { document.getElementById('smQuestionArea').style.display='none'; document.getElementById('smResultArea').style.display='block'; document.getElementById('smFinalScore').innerText=smScore; document.getElementById('smProgress').innerText='പൂർത്തിയായി'; } }, 1200);
+    }
+
+    /* CROSS MATCH */
+    let selL=null, selR=null;
+    function selectMatchItem(side, el) {
+        if (el.classList.contains('matched')) return;
+        document.querySelectorAll(`#match-${side} .match-item:not(.matched)`).forEach(i=>i.classList.remove('selected'));
+        el.classList.add('selected');
+        if (side==='left') selL=el; else selR=el;
+        if (selL && selR) {
+            if (selL.dataset.id===selR.dataset.id) { selL.className='match-item matched'; selR.className='match-item matched'; showToast('ശരിയാണ്! ✅',1000); }
+            else { showToast('തെറ്റാണ്!',1000,false); selL.classList.remove('selected'); selR.classList.remove('selected'); }
+            selL=null; selR=null;
+        }
+    }
+    function resetMatch() { document.querySelectorAll('.match-item').forEach(el=>el.className='match-item'); selL=null; selR=null; }
+
+    /* MEGA QUIZ */
+    const quizData = [
+        { q: "15 × 8, 18 × 5 ഇവയിൽ ഏതാണ് വലുത്?", options: ["15×8","18×5","തുല്യം","ഒന്നുമല്ല"], ans: 0 },
+        { q: "ബോക്സ് രീതിയിൽ 18 × 12 എത്ര?", options: ["196","216","218","206"], ans: 1 },
+        { q: "15 × 13 എത്ര?", options: ["185","195","205","215"], ans: 1 },
+        { q: "ഏതാണ് സമചതുരസംഖ്യ?", options: ["42","49","54","60"], ans: 1 },
+        { q: "6 × 6 = ?", options: ["12","32","36","42"], ans: 2 },
+        { q: "1+3+5+7 = ? ഏത് സമചതുരസംഖ്യ?", options: ["9","16","25","36"], ans: 1 },
+        { q: "4 × 9 = 36. ഇത് ഏത് സംഖ്യയുടെ വർഗ്ഗം?", options: ["5","6","7","8"], ans: 1 },
+        { q: "25 × 16 സമചതുരസംഖ്യ ആണോ?", options: ["അതെ","അല്ല","ചിലപ്പോൾ","അറിയില്ല"], ans: 0 },
+        { q: "1 സമചതുരസംഖ്യ ആണോ?", options: ["അതെ","അല്ല","ചിലപ്പോൾ","അറിയില്ല"], ans: 0 },
+        { q: "36 × 15 = 540 ആണ്. 36 × 16 എത്ര?", options: ["556","576","596","540"], ans: 1 },
+        { q: "ഒരു സംഖ്യയെ 16 കൊണ്ട് ഗുണിച്ചപ്പോൾ 1360 കിട്ടി. അടുത്ത സംഖ്യയെ 16 കൊണ്ട് ഗുണിച്ചാൽ എത്ര?", options: ["1344","1360","1376","1392"], ans: 2 },
+        { q: "ഗുണനത്തിൽ ക്രമം മാറ്റിയാൽ ഗുണനഫലം മാറുമോ?", options: ["മാറും","മാറില്ല","ചിലപ്പോൾ","അറിയില്ല"], ans: 1 }
+    ];
+    let qIdx=0, qScore=0;
+    function initQuiz() { qIdx=0; qScore=0; document.getElementById('quizResultArea').style.display='none'; document.getElementById('quizQuestionArea').style.display='block'; loadQuestion(); }
+    function loadQuestion() {
+        document.getElementById('quizProgress').innerText = `ചോദ്യം ${qIdx+1} / ${quizData.length}`;
+        const qD = quizData[qIdx];
+        document.getElementById('questionText').innerText = `${qIdx+1}. ${qD.q}`;
+        const og = document.getElementById('optionsGrid'); og.innerHTML='';
+        qD.options.forEach((opt,i)=>{ const btn=document.createElement('button'); btn.className='quiz-opt py-4 text-lg border-2 hover:bg-gray-100 transition'; btn.innerText=opt; btn.onclick=()=>checkQuiz(i,btn); og.appendChild(btn); });
+    }
+    function checkQuiz(sIdx, btn) {
+        const cIdx = quizData[qIdx].ans; const btns = document.querySelectorAll('#optionsGrid .quiz-opt'); btns.forEach(b=>b.disabled=true);
+        if (sIdx===cIdx) { btn.classList.add('bg-green-100','border-green-500'); qScore++; showToast('ശരി! 🎉',800); }
+        else { btn.classList.add('bg-red-100','border-red-500'); btns[cIdx].classList.add('bg-green-100','border-green-500'); showToast('തെറ്റ്!',800,false); }
+        setTimeout(()=>{ qIdx++; if (qIdx<quizData.length) loadQuestion(); else { document.getElementById('quizQuestionArea').style.display='none'; document.getElementById('quizResultArea').style.display='block'; document.getElementById('finalScore').innerText=qScore; document.getElementById('quizProgress').innerText='പൂർത്തിയായി'; } }, 1200);
+    }
+
+    /* PDF Download */
+    function downloadPDF() {
+        const element = document.getElementById('printableQP');
+        html2pdf().set({ margin:15, filename:'Std5_Maths_Unit3_Test.pdf', html2canvas:{scale:2}, jsPDF:{unit:'mm',format:'a4',orientation:'portrait'} }).from(element).save();
+    }
+
+    /* TANGRAM DRAG LOGIC */
+    const draggables = document.querySelectorAll('.draggable-shape[data-drag]');
+    let activeDrag=null, initialX, initialY, xOffset=0, yOffset=0;
+    draggables.forEach(d=>{ d.addEventListener('mousedown', dragStart); d.addEventListener('touchstart', dragStart, {passive:false}); d.addEventListener('mouseup', dragEnd); d.addEventListener('touchend', dragEnd); d.addEventListener('mousemove', drag); d.addEventListener('touchmove', drag, {passive:false}); });
+    function dragStart(e) { activeDrag=e.target; draggables.forEach(el=>el.style.zIndex='1'); activeDrag.style.zIndex='10'; xOffset=parseInt(activeDrag.style.left)||0; yOffset=parseInt(activeDrag.style.top)||0; initialX=(e.type==='touchstart'?e.touches[0].clientX:e.clientX)-xOffset; initialY=(e.type==='touchstart'?e.touches[0].clientY:e.clientY)-yOffset; }
+    function dragEnd(e) { activeDrag=null; }
+    function drag(e) { if (activeDrag) { e.preventDefault(); let cx=(e.type==='touchmove'?e.touches[0].clientX:e.clientX)-initialX; let cy=(e.type==='touchmove'?e.touches[0].clientY:e.clientY)-initialY; activeDrag.style.left=cx+'px'; activeDrag.style.top=cy+'px'; } }
+    function initTangram() { const positions=[{l:10,t:10},{l:10,t:120},{l:250,t:10},{l:250,t:100},{l:250,t:170},{l:10,t:240},{l:100,t:250}]; draggables.forEach((el,i)=>{ el.style.left=positions[i].l+'px'; el.style.top=positions[i].t+'px'; el.style.zIndex='2'; }); }
+</script>
+</body>
+</html>
